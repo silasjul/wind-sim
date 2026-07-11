@@ -2,10 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import { Leva } from 'leva';
-import { useCubeTweaks } from '@/hooks/leva/useCubeTweaks';
+import { useWindTweaks } from '@/hooks/leva/useWindTweaks';
+import { useCanopyTweaks } from '@/hooks/leva/useCanopyTweaks';
+import { useParticlesTweaks } from '@/hooks/leva/useParticlesTweaks';
+import { useSceneTweaks } from '@/hooks/leva/useSceneTweaks';
 
 export default function LevaControls() {
-  useCubeTweaks();
+  useWindTweaks();
+  useCanopyTweaks();
+  useParticlesTweaks();
+  useSceneTweaks();
 
   const [hidden, setHidden] = useState(false);
 
