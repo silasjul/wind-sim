@@ -15,7 +15,7 @@ export default function Canopy() {
     <mesh geometry={geometry}>
       <meshStandardMaterial
         vertexColors
-        roughness={0.85}
+        roughness={1}
         metalness={0}
         side={DoubleSide}
         wireframe={canopy.wireframe}

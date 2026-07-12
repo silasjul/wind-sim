@@ -1,30 +1,20 @@
 import { useEffect } from 'react';
 import { useControls } from 'leva';
-import { WIND_DEFAULTS } from '@/configs/windConfig';
+import { WIND_DEFAULTS, type WindConfig } from '@/configs/windConfig';
 import { useLevaStore } from '@/stores/levaStore';
+
+/** Write wind values back through Leva so the panel and external UIs stay in sync. */
+export const setWindControls: {
+  current: ((values: Partial<WindConfig>) => void) | null;
+} = { current: null };
 
 export function useWindTweaks() {
   const setConfig = useLevaStore((s) => s.setWind);
 
-  const {
-    speed,
-    direction,
-    shear,
-    gustStrength,
-    gustFrequency,
-    turbulence,
-    turbulenceScale,
-    lift,
-    tipSpill,
-    tipVortex,
-    vortexCore,
-    obstacleSize,
-    wakeTurbulence,
-    wakeDeficit,
-  } = useControls(
+  const [cfg, set] = useControls(
     'Wind',
-    {
-      speed: { value: WIND_DEFAULTS.speed, min: 0, max: 25, step: 0.1, label: 'speed (m/s)' },
+    () => ({
+      speed: { value: WIND_DEFAULTS.speed, min: 0, max: 14, step: 0.1, label: 'speed (m/s)' },
       direction: { value: WIND_DEFAULTS.direction, min: -180, max: 180, step: 1, label: 'direction (°)' },
       shear: { value: WIND_DEFAULTS.shear, min: 0, max: 0.6, step: 0.01, label: 'wind shear' },
       gustStrength: { value: WIND_DEFAULTS.gustStrength, min: 0, max: 1, step: 0.01, label: 'gust strength' },
@@ -38,42 +28,18 @@ export function useWindTweaks() {
       obstacleSize: { value: WIND_DEFAULTS.obstacleSize, min: 0, max: 1.5, step: 0.01, label: 'obstacle size' },
       wakeTurbulence: { value: WIND_DEFAULTS.wakeTurbulence, min: 0, max: 3, step: 0.01, label: 'wake turbulence' },
       wakeDeficit: { value: WIND_DEFAULTS.wakeDeficit, min: 0, max: 1, step: 0.01, label: 'wake deficit' },
-    },
+    }),
     { collapsed: true }
   );
 
   useEffect(() => {
-    setConfig({
-      speed,
-      direction,
-      shear,
-      gustStrength,
-      gustFrequency,
-      turbulence,
-      turbulenceScale,
-      lift,
-      tipSpill,
-      tipVortex,
-      vortexCore,
-      obstacleSize,
-      wakeTurbulence,
-      wakeDeficit,
-    });
-  }, [
-    setConfig,
-    speed,
-    direction,
-    shear,
-    gustStrength,
-    gustFrequency,
-    turbulence,
-    turbulenceScale,
-    lift,
-    tipSpill,
-    tipVortex,
-    vortexCore,
-    obstacleSize,
-    wakeTurbulence,
-    wakeDeficit,
-  ]);
+    setWindControls.current = set as (values: Partial<WindConfig>) => void;
+    return () => {
+      setWindControls.current = null;
+    };
+  }, [set]);
+
+  useEffect(() => {
+    setConfig(cfg as WindConfig);
+  }, [setConfig, cfg]);
 }

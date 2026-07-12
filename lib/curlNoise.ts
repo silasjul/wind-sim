@@ -20,6 +20,14 @@ function psiZ(x: number, y: number, z: number): number {
   return simplex.noise3d(x + O2, y - O2, z + O2);
 }
 
+export function snoise3(x: number, y: number, z: number): number {
+  return simplex.noise3d(x, y, z);
+}
+
+export function noiseVec3(out: Vector3, x: number, y: number, z: number): void {
+  out.set(psiX(x, y, z), psiY(x, y, z), psiZ(x, y, z));
+}
+
 export function curl3(
   out: Vector3,
   x: number,

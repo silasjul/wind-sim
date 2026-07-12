@@ -5,6 +5,7 @@ export type ParticlesConfig = {
   marginV: number;
   speedScale: number;
   brightness: number;
+  occlusion: number;
   fadePower: number;
   focus: number;
   focusRange: number;
@@ -15,17 +16,18 @@ export type ParticlesConfig = {
 };
 
 export const PARTICLES_DEFAULTS: ParticlesConfig = {
-  count: 50176,
+  count: 40000,
   trailLength: 16,
   marginH: 0.3,
   marginV: 0.65,
   speedScale: 1,
-  brightness: 0.2,
-  fadePower: 1.4,
+  brightness: 1.25,
+  occlusion: 0.6,
+  fadePower: 0.5,
   focus: 0.85,
   focusRange: 7,
-  colorSlow: '#1e6cff',
-  colorMid: '#00ffe1',
-  colorFast: '#ff3df5',
+  colorSlow: '#3b0f70',
+  colorMid: '#f4581c',
+  colorFast: '#ffd97d',
   maxColorSpeed: 16,
 };

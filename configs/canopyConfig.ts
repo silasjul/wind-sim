@@ -23,7 +23,7 @@ export const CANOPY_DEFAULTS: CanopyConfig = {
   bulge: 0.5,
   tipChord: 0.38,
   pitch: 5,
-  topColor: '#ff6a00',
+  topColor: '#00afff',
   bottomColor: '#e9e9f0',
   wireframe: false,
 };

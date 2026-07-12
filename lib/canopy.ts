@@ -25,7 +25,7 @@ function thicknessAt(t: number, x: number): number {
   );
 }
 
-function camberAt(m: number, x: number): number {
+export function camberAt(m: number, x: number): number {
   const p = CAMBER_POS;
   if (x < p) return (m / (p * p)) * (2 * p * x - x * x);
   return (m / ((1 - p) * (1 - p))) * (1 - 2 * p + 2 * p * x - x * x);

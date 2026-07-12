@@ -3,7 +3,6 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import {
-  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -18,6 +17,7 @@ import {
   type Variable,
 } from 'three/examples/jsm/misc/GPUComputationRenderer.js'
 import { useLevaStore } from '@/stores/levaStore'
+import { useSceneRefs } from '@/stores/sceneRefsStore'
 import { arcRadius, zShiftAt } from '@/lib/canopy'
 import { noise1 } from '@/lib/curlNoise'
 import { SIM_FRAGMENT, TRAIL_FRAGMENT, TRAIL_VERTEX } from '@/lib/shaders/windSim'
@@ -41,6 +41,7 @@ function makeSimUniforms(trail: number): Uniforms {
     uTime: { value: 0 },
     uSeed: { value: 0 },
     uSpeedScale: { value: 1 },
+    uPrevInvStep: { value: 1 },
     uTrail: { value: trail },
     uSpan: { value: 1 },
     uHalfW: { value: 1 },
@@ -68,7 +69,9 @@ function makeSimUniforms(trail: number): Uniforms {
     uTipChord: { value: 0.38 },
     uCosP: { value: 1 },
     uSinP: { value: 0 },
-    uBtRatio: { value: 0.2 },
+    uBtUpRatio: { value: 0.18 },
+    uBtDownRatio: { value: 0.12 },
+    uCamber: { value: 0.05 },
     uObstacleSize: { value: 1 },
   }
 }
@@ -105,7 +108,9 @@ function setFieldUniforms(u: Uniforms, wind: WindConfig, canopy: CanopyConfig): 
   u.uTipChord.value = canopy.tipChord
   u.uCosP.value = Math.cos(pitchRad)
   u.uSinP.value = Math.sin(pitchRad)
-  u.uBtRatio.value = 0.7 * canopy.thickness + canopy.camber + 0.05
+  u.uBtUpRatio.value = 0.78 * canopy.thickness + 0.05
+  u.uBtDownRatio.value = 0.5 * canopy.thickness + 0.03
+  u.uCamber.value = canopy.camber
   u.uSpan.value = canopy.span
   u.uCy.value = canopyMidY(canopy.span, canopy.arcAngle)
 }
@@ -122,7 +127,7 @@ export default function WindParticles() {
   const lastCanopy = useRef<CanopyConfig | null>(null)
   const lastParticles = useRef<ParticlesConfig | null>(null)
   const time = useRef(0)
-  const invStep = useRef(1)
+  const prevInvStep = useRef(1)
   const lineRef = useRef<LineSegments>(null)
 
   useEffect(() => {
@@ -143,7 +148,7 @@ export default function WindParticles() {
       const x = (Math.random() * 2 - 1) * span * particles.marginH
       const y = cy + (Math.random() * 2 - 1) * span * particles.marginV
       const z = (Math.random() * 2 - 1) * span * 0.9
-      const life = Math.random() * 8
+      const life = Math.random() * 3
       for (let j = 0; j < trail; j++) {
         const o = ((block * trail + j) * TEX_W + col) * 4
         data[o] = x
@@ -187,12 +192,18 @@ export default function WindParticles() {
     const material = new ShaderMaterial({
       uniforms: {
         uPosTex: { value: null },
+        uTexelX: { value: 1 / TEX_W },
         uTexelY: { value: 1 / texH },
         uTrail: { value: trail },
-        uInvStep: { value: 1 },
+        uDir: { value: new Vector2(0, 1) },
+        uSpan: { value: canopy.span },
+        uHalfW: { value: canopy.span * particles.marginH },
+        uHalfH: { value: canopy.span * particles.marginV },
+        uCy: { value: cy },
         uMaxColorSpeed: { value: particles.maxColorSpeed },
         uFadePower: { value: particles.fadePower },
         uBrightness: { value: particles.brightness },
+        uOcclusion: { value: particles.occlusion },
         uFocusDist: { value: 15 },
         uFocusRange: { value: particles.focusRange },
         uFocusStrength: { value: particles.focus },
@@ -202,8 +213,8 @@ export default function WindParticles() {
       },
       vertexShader: TRAIL_VERTEX,
       fragmentShader: TRAIL_FRAGMENT,
-      blending: AdditiveBlending,
       transparent: true,
+      premultipliedAlpha: true,
       depthWrite: false,
     })
 
@@ -249,7 +260,8 @@ export default function WindParticles() {
     time.current += dt
     const t = time.current
 
-    const gf = wind.gustFrequency
+    // Taylor's frozen turbulence: gusts blow past faster in stronger wind.
+    const gf = wind.gustFrequency * (0.35 + 0.65 * wind.speed * 0.125)
     const veer = wind.gustStrength * 0.15 * noise1(t * gf * 0.35 + 41.3)
     const th = (wind.direction * Math.PI) / 180 + veer
     const dz = Math.cos(th)
@@ -257,9 +269,11 @@ export default function WindParticles() {
     su.uFlowSign.value = dz >= 0 ? 1 : -1
     su.uGust.value =
       1 + wind.gustStrength * (0.6 * noise1(t * gf) + 0.4 * noise1(2.7 * t * gf + 13.7))
+    // Strouhal scaling: wobble frequency f = St·U/c with St ≈ 0.18.
+    const fShed = (0.18 * wind.speed) / Math.max(canopy.chord, 0.1)
     ;(su.uTipWobble.value as Vector2).set(
-      0.1 * canopy.chord * noise1(t * 0.55 + 3.1),
-      0.12 * canopy.chord * noise1(t * 0.4 + 27.0)
+      0.1 * canopy.chord * noise1(t * fShed + 3.1),
+      0.12 * canopy.chord * noise1(t * fShed * 0.73 + 27.0)
     )
     su.uTime.value = t
     su.uDt.value = dt
@@ -269,13 +283,18 @@ export default function WindParticles() {
     su.uHalfH.value = canopy.span * particles.marginV
 
     if (dt > 0) {
+      su.uPrevInvStep.value = prevInvStep.current
       gpu.compute()
-      invStep.current = 1 / (dt * Math.max(particles.speedScale, 1e-4))
+      prevInvStep.current = 1 / (dt * Math.max(particles.speedScale, 1e-4))
     }
 
     const mu = mat.uniforms
     mu.uPosTex.value = gpu.getCurrentRenderTarget(posVar).texture
-    mu.uInvStep.value = invStep.current
+    ;(mu.uDir.value as Vector2).copy(su.uDir.value as Vector2)
+    mu.uSpan.value = su.uSpan.value
+    mu.uHalfW.value = su.uHalfW.value
+    mu.uHalfH.value = su.uHalfH.value
+    mu.uCy.value = su.uCy.value
     const cam = state.camera.position
     const cy = su.uCy.value as number
     mu.uFocusDist.value = Math.sqrt(cam.x * cam.x + (cam.y - cy) * (cam.y - cy) + cam.z * cam.z)
@@ -283,6 +302,7 @@ export default function WindParticles() {
       mu.uMaxColorSpeed.value = particles.maxColorSpeed
       mu.uFadePower.value = particles.fadePower
       mu.uBrightness.value = particles.brightness
+      mu.uOcclusion.value = particles.occlusion
       mu.uFocusRange.value = particles.focusRange
       mu.uFocusStrength.value = particles.focus
       ;(mu.uColorSlow.value as Color).set(particles.colorSlow)
@@ -292,5 +312,13 @@ export default function WindParticles() {
     }
   })
 
-  return <lineSegments ref={lineRef} frustumCulled={false} />
+  return (
+    <lineSegments
+      ref={(obj) => {
+        lineRef.current = obj
+        useSceneRefs.getState().setParticles(obj)
+      }}
+      frustumCulled={false}
+    />
+  )
 }
