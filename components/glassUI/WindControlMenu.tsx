@@ -102,7 +102,7 @@ export default function WindControlMenu() {
   const bgLoading = useProgress((s) => s.active) && envEnabled;
 
   return (
-    <div className="pointer-events-none fixed left-6 top-6 z-10">
+    <div className="pointer-events-none fixed left-[max(1.5rem,env(safe-area-inset-left))] top-[max(1.5rem,env(safe-area-inset-top))] z-10">
       <div className="pointer-events-auto">
         <LiquidGlass {...glass} cornerRadius={Math.min(glass.cornerRadius, 28)} padding="28px 30px">
           <div className="font-display flex w-48 flex-col gap-7">
