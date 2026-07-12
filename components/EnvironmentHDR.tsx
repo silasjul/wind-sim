@@ -3,7 +3,7 @@
 import { Environment } from "@react-three/drei";
 import { useLevaStore } from "@/stores/levaStore";
 
-const HDR_FILE = "/kloofendal_48d_partly_cloudy_puresky_8k.hdr";
+const HDR_FILE = "/kloofendal_48d_partly_cloudy_puresky_2k.hdr";
 
 export default function EnvironmentHDR() {
   const env = useLevaStore((s) => s.environment);

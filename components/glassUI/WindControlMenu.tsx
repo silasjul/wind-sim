@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Mountain, PlaneTakeoff, Tornado, Wind, Zap } from 'lucide-react';
+import { useProgress } from '@react-three/drei';
 import { useLevaStore } from '@/stores/levaStore';
 import { setWindControls } from '@/hooks/leva/useWindTweaks';
 import { setCanopyControls } from '@/hooks/leva/useCanopyTweaks';
@@ -98,6 +99,7 @@ export default function WindControlMenu() {
   const gust = useLevaStore((s) => s.wind.gustStrength);
   const pitch = useLevaStore((s) => s.canopy.pitch);
   const envEnabled = useLevaStore((s) => s.environment.enabled);
+  const bgLoading = useProgress((s) => s.active) && envEnabled;
 
   return (
     <div className="pointer-events-none fixed left-6 top-6 z-10">
@@ -151,7 +153,7 @@ export default function WindControlMenu() {
             />
             <ControlToggle
               icon={<Mountain size={13} strokeWidth={2.25} />}
-              label="Background"
+              label={bgLoading ? 'Loading…' : 'Background'}
               value={envEnabled}
               onChange={(v) => setEnvironmentControls.current?.({ enabled: v })}
             />
