@@ -1,7 +1,7 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import { Mountain, PlaneTakeoff, Tornado, Wind, Zap } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Mountain, PlaneTakeoff, SlidersHorizontal, Tornado, Wind, X, Zap } from 'lucide-react';
 import { useProgress } from '@react-three/drei';
 import { useLevaStore } from '@/stores/levaStore';
 import { setWindControls } from '@/hooks/leva/useWindTweaks';
@@ -100,12 +100,34 @@ export default function WindControlMenu() {
   const pitch = useLevaStore((s) => s.canopy.pitch);
   const envEnabled = useLevaStore((s) => s.environment.enabled);
   const bgLoading = useProgress((s) => s.active) && envEnabled;
+  const [open, setOpen] = useState(false);
 
   return (
     <div className="pointer-events-none fixed left-[max(1.5rem,env(safe-area-inset-left))] top-[max(1.5rem,env(safe-area-inset-top))] z-10">
-      <div className="pointer-events-auto">
+      <div className={`pointer-events-auto ${open ? 'hidden' : ''} sm:hidden`}>
+        <button
+          type="button"
+          aria-label="Show controls"
+          onClick={() => setOpen(true)}
+          className="block cursor-pointer"
+        >
+          <LiquidGlass {...glass} cornerRadius={999} padding="14px 14px">
+            <SlidersHorizontal size={18} strokeWidth={2.25} />
+          </LiquidGlass>
+        </button>
+      </div>
+      <div className={`pointer-events-auto ${open ? '' : 'hidden'} sm:block`}>
         <LiquidGlass {...glass} cornerRadius={Math.min(glass.cornerRadius, 28)} padding="28px 30px">
           <div className="font-display flex w-48 flex-col gap-7">
+            <button
+              type="button"
+              aria-label="Hide controls"
+              onClick={() => setOpen(false)}
+              className="-mb-2 flex cursor-pointer items-center justify-between text-white/55 sm:hidden"
+            >
+              <span className="text-[11px] font-medium uppercase tracking-[0.14em]">Controls</span>
+              <X size={15} strokeWidth={2.25} />
+            </button>
             <ControlSlider
               icon={<Wind size={13} strokeWidth={2.25} />}
               label="Wind"
